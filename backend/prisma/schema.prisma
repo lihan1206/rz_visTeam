@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      Role     @default(DEV)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  keys      SecretKey[]
+  auditLogs AuditLog[]
+}
+
+enum Role {
+  ADMIN
+  DEV
+  AUDITOR
+  OPERATOR
+}
+
+model SecretKey {
+  id          Int      @id @default(autoincrement())
+  name        String
+  type        String   // API Key, Secret, Certificate, etc.
+  value       String   // Encrypted value
+  iv          String   // Initialization vector for AES-GCM
+  tag         String   // Auth tag for AES-GCM
+  description String?
+  status      KeyStatus @default(ACTIVE)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  creatorId   Int
+  creator     User     @relation(fields: [creatorId], references: [id])
+  auditLogs   AuditLog[]
+}
+
+enum KeyStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String   // CREATE, ACCESS, UPDATE, DELETE, ROTATE
+  details   String?  @db.Text
+  timestamp DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  keyId     Int?
+  key       SecretKey? @relation(fields: [keyId], references: [id])
+}

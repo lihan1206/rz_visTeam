@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+}
+
+/* Ant Design style fixes for Tailwind */
+.ant-btn {
+  @apply flex items-center justify-center gap-2;
+}

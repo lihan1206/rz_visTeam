@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: visteam-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: visteam
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+
+  backend:
+    build: ./backend
+    container_name: visteam-backend
+    restart: always
+    ports:
+      - "8207:8207"
+    environment:
+      DATABASE_URL: "mysql://root:root@mysql:3306/visteam"
+      JWT_SECRET: "your-super-secret-key"
+      MASTER_KEY: "visteam_secret_key_32_chars_long"
+      PORT: 8207
+    depends_on:
+      - mysql
+    volumes:
+      - ./backend/prisma:/app/prisma
+
+  frontend:
+    build: ./frontend
+    container_name: visteam-frontend
+    restart: always
+    ports:
+      - "3207:80"
+    depends_on:
+      - backend
