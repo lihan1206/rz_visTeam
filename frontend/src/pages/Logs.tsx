@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Input, Space, Button } from 'antd';
+import { Table, Card, Tag, Input, Space, Button, Select, message } from 'antd';
 import { Search, RefreshCw } from 'lucide-react';
 import { logApi } from '../services/api';
 
@@ -7,14 +7,23 @@ const Logs: React.FC = () => {
     const [logs, setLogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [action, setAction] = useState<string | undefined>(undefined);
+    const [keyId, setKeyId] = useState('');
 
-    const fetchLogs = async () => {
+    const fetchLogs = async (override?: { search?: string; action?: string; keyId?: string }) => {
+        const searchValue = override?.search ?? search;
+        const actionValue = override?.action ?? action;
+        const keyIdValue = override?.keyId ?? keyId;
         setLoading(true);
         try {
-            const { data } = await logApi.list({ user: search });
+            const { data } = await logApi.list({
+                user: searchValue || undefined,
+                type: actionValue || undefined,
+                keyId: keyIdValue ? Number(keyIdValue) : undefined,
+            });
             setLogs(data);
-        } catch (error) {
-            console.error(error);
+        } catch {
+            message.error('获取日志失败');
         } finally {
             setLoading(false);
         }
@@ -58,8 +67,36 @@ const Logs: React.FC = () => {
                         onChange={e => setSearch(e.target.value)}
                         className="w-64"
                     />
-                    <Button type="primary" onClick={fetchLogs}>搜索</Button>
-                    <Button icon={<RefreshCw size={16} />} onClick={() => { setSearch(''); fetchLogs(); }} />
+                    <Select
+                        placeholder="按操作类型"
+                        className="w-40"
+                        allowClear
+                        value={action}
+                        onChange={setAction}
+                        options={[
+                            { value: 'CREATE', label: 'CREATE' },
+                            { value: 'ACCESS', label: 'ACCESS' },
+                            { value: 'UPDATE', label: 'UPDATE' },
+                            { value: 'ROTATE', label: 'ROTATE' },
+                            { value: 'DELETE', label: 'DELETE' },
+                        ]}
+                    />
+                    <Input
+                        placeholder="按密钥ID筛选"
+                        value={keyId}
+                        onChange={e => setKeyId(e.target.value)}
+                        className="w-40"
+                    />
+                    <Button type="primary" onClick={() => fetchLogs()}>搜索</Button>
+                    <Button
+                        icon={<RefreshCw size={16} />}
+                        onClick={() => {
+                            setSearch('');
+                            setAction(undefined);
+                            setKeyId('');
+                            fetchLogs({ search: '', action: undefined, keyId: '' });
+                        }}
+                    />
                 </Space>
 
                 <Table columns={columns} dataSource={logs} loading={loading} rowKey="id" />
